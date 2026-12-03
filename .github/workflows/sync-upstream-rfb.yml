@@ -1,0 +1,32 @@
+name: Sync Upstream Receita Federal
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Merge updates from ReceitaFederal
+        run: |
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream "https://github.com/ReceitaFederal/${REPO_NAME}.git"
+          git fetch upstream main
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Fork ja esta 100% atualizado com ReceitaFederal/${REPO_NAME}."
+            exit 0
+          fi
+          git merge upstream/main --no-edit -m "chore(sync): sincronizar com ReceitaFederal/${REPO_NAME}"
+          git push origin main
